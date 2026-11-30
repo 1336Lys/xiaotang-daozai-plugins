@@ -37,7 +37,7 @@ OPTIONAL_FILES = {"README.md", "LICENSE", "LICENSE.txt"}
 SCRIPT_OWNERS = {"tasks": {"card"}, "status": {"status.page"}, "quota": {"quota.source"}}
 SCRIPT_CAPABILITIES = {
     "status.page", "status.canvas", "island.pinned", "action", "event", "notice",
-    "timer", "storage", "settings", "card", "calendar.marker", "quota.source",
+    "timer", "storage", "settings", "card", "calendar.marker", "quota.source", "browser.open",
 }
 DOMAIN = re.compile(r"(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?")
 CONTROL_ID = re.compile(r"[a-z][a-z0-9_-]{0,39}")
@@ -210,8 +210,8 @@ def check_network(manifest, capabilities):
     permissions = manifest.get("permissions")
     if permissions in ({"source.read": "loopback"}, {"source.read": "file"}):
         owner = manifest["owner"]
-        if not (owner == "status" or (owner == "quota" and permissions["source.read"] == "loopback")):
-            raise ValueError("permissions 中的本机文件只读权限仅适用于独立状态页，回环只读权限适用于独立状态页和额度来源")
+        if owner not in {"status", "quota"}:
+            raise ValueError("本机文件或回环只读权限仅适用于独立状态页和额度来源")
         if "network" in manifest or "attribution" in manifest:
             raise ValueError("本机文件或回环只读权限不能声明 network 或 attribution")
         if owner == "status" and "refreshSeconds" in manifest:
@@ -408,6 +408,8 @@ def check_script(manifest):
     for name in ("status.canvas", "action"):
         if name in names and "status.page" not in names:
             raise ValueError(f"{name} 需要同时声明 status.page")
+    if "browser.open" in names and "action" not in names:
+        raise ValueError("browser.open 需要同时声明 action")
     if not names & SCRIPT_OWNERS[owner]:
         raise ValueError(f"{owner} 归属需要声明 {' 或 '.join(sorted(SCRIPT_OWNERS[owner]))}")
     if "titleAccent" in manifest:

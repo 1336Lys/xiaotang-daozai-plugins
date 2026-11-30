@@ -267,6 +267,7 @@ def test_owner_output_is_accepted(owner, capabilities):
 
 @pytest.mark.parametrize("owner,capability,source", [
     ("quota", "quota.source", "loopback"),
+    ("quota", "quota.source", "file"),
     ("status", "status.page", "loopback"),
     ("status", "status.page", "file"),
 ])
@@ -293,6 +294,30 @@ def test_local_status_source_keeps_permission_boundaries(source, fields, error):
         submission.check_script(status_manifest(**manifest))
 
 
+@pytest.mark.parametrize("owner,output", [
+    ("status", ["status.page"]),
+    ("quota", ["quota.source", "status.page"]),
+])
+def test_click_to_open_https_with_a_user_selected_file(owner, output):
+    submission.check_script(status_manifest(
+        owner=owner, capabilities=[*output, "action", "browser.open"],
+        permissions={"source.read": "file"},
+    ))
+
+
+@pytest.mark.parametrize("fields,error", [
+    ({"capabilities": ["quota.source", "status.page", "browser.open"]}, "browser.open"),
+    ({"capabilities": ["quota.source", "action", "browser.open"]}, "status.page"),
+    ({"permissions": {"source.read": "file", "browser.open": True}}, "permissions"),
+    ({"network": {"hosts": ["example.test"], "url": "https://example.test/source"}}, "network"),
+])
+def test_browser_open_does_not_grant_network_or_bypass_ui(fields, error):
+    manifest = {"owner": "quota", "capabilities": ["quota.source", "status.page", "action", "browser.open"],
+                "permissions": {"source.read": "file"}, **fields}
+    with pytest.raises(ValueError, match=error):
+        submission.check_script(status_manifest(**manifest))
+
+
 def test_quota_source_accepts_reviewed_https_shape():
     submission.check_script(status_manifest(
         owner="quota", capabilities=["quota.source", "status.page"],
@@ -304,7 +329,6 @@ def test_quota_source_accepts_reviewed_https_shape():
 
 @pytest.mark.parametrize("fields,error", [
     ({"capabilities": ["status.page"]}, "quota.source"),
-    ({"permissions": {"source.read": "file"}}, "permissions"),
     ({"permissions": {"source.read": "loopback", "other": True}}, "permissions"),
     ({"permissions": {"source.read": "loopback"}, "capabilities": ["quota.source", "status.page", "action"],
       "network": {"hosts": ["quota.example.test"]}}, "回环"),
