@@ -1,7 +1,9 @@
-// 我的世界外观 · 岛仔材质（岛仔 GPU 材质接口 api: 1）
-// 整岛换装成我的世界方块质地：主世界（草皮+泥土）、下界（下界岩+熔岩）、末地（虚空+末地石）。
-// 吉祥物（苦力怕 / 猪灵头颅 / 末影龙）沿岛的下缘散步、发呆；停下来时游标靠近，
-// 牠会转向你并冒出爱心。纯外观材质包：不读取屏幕画面内容，只用岛身几何与设置。
+// 方块三界 · 岛仔外观材质（岛仔 GPU 材质接口 api: 1）
+// 灵感来自 Minecraft 的整岛换装材质：主世界（草皮+泥土）、下界（下界岩+熔岩）、末地（虚空+末地石）。
+// 吉祥物（苦力怕 / 猪灵头颅 / 末影龙）为本插件原创的 8×8 像素绘制，沿岛的下缘散步、发呆；
+// 停下来时游标靠近，牠会转向你并冒出爱心；末影龙会在空域内飞行。纯外观材质包：
+// 着色器本身只使用岛身几何与设置，不读取屏幕像素。本插件与 Mojang Studios / Microsoft
+// 无关联、未经其认可，非官方产品（详见 README 与 Minecraft 官方使用指南）。
 //
 // 设置（param 按清单 settings 顺序）：
 //   param(0u) 世界风格 1–3（主世界 / 下界 / 末地）
@@ -9,8 +11,11 @@
 //   param(2u) 散步速度 0.2–3
 //   param(3u) 互动距离 30–200 px
 //
-// 控件几何的读法改编自 @cayww 的岛仔「液态玻璃」官方样例 pick_control；
-// 散步状态机与爱心互动改编自 @黃丞唯 的岛仔「島仔小柴」dog_state（均 MIT 许可，见 LICENSE）。
+// 改编来源（均 MIT 许可，包内 LICENSE 已保留原版权与许可声明）：
+//   控件几何读法改编自 @cayww「液态玻璃」官方样例 pick_control
+//   https://github.com/Renly1994/xiaotang-daozai-plugins/blob/main/plugins/cayww.liquid-glass/material.wgsl
+//   散步状态机与爱心互动改编自 @黃丞唯「島仔小柴」官方样例 dog_state
+//   https://github.com/Renly1994/xiaotang-daozai-plugins/blob/main/plugins/vitohuang.shiba-pet/material.wgsl
 
 // —— 主题调色 ——
 const C_SKY : vec3<f32> = vec3<f32>(0.471, 0.655, 1.0);
