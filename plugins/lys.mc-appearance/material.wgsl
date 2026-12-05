@@ -50,6 +50,7 @@ const C_ENDSTONE_H : vec3<f32> = vec3<f32>(0.961, 0.969, 0.808);
 const C_PURPLE : vec3<f32> = vec3<f32>(0.541, 0.310, 0.784);
 const C_CREEPER : vec3<f32> = vec3<f32>(0.373, 0.725, 0.251);
 const C_CREEPER_DARK : vec3<f32> = vec3<f32>(0.110, 0.180, 0.078);
+const C_CREEPER_L : vec3<f32> = vec3<f32>(0.486, 0.741, 0.275);
 const C_PIGLIN : vec3<f32> = vec3<f32>(0.914, 0.663, 0.537);
 const C_PIGLIN_DARK : vec3<f32> = vec3<f32>(0.353, 0.208, 0.173);
 const C_PIGLIN_SNOUT : vec3<f32> = vec3<f32>(0.949, 0.851, 0.702);
@@ -58,12 +59,29 @@ const C_DRAGON_GRAY : vec3<f32> = vec3<f32>(0.243, 0.220, 0.322);
 const C_DRAGON_EYE : vec3<f32> = vec3<f32>(0.706, 0.294, 0.882);
 const C_HEART : vec3<f32> = vec3<f32>(1.0, 0.42, 0.55);
 
-// 吉祥物 8×8 位图：每行一个 u32，每像素 2 bit（0 透明、1 主色、2 细节、3 强调），最左在最低位。
-// 3 种主题（苦力怕 / 猪灵头颅 / 末影龙）× 8 行。
-const PET : array<u32, 24> = array<u32, 24>(
-    0x5555u, 0x6969u, 0x6969u, 0x5695u, 0x5AA5u, 0x5AA5u, 0x5965u, 0x5965u,
-    0x9556u, 0x9556u, 0x5965u, 0x57F5u, 0x5EB5u, 0x57F5u, 0x5D75u, 0x5555u,
-    0x6559u, 0xA55Au, 0x5555u, 0x755Du, 0x5555u, 0x6AA9u, 0x5555u, 0x5AA5u
+// 吉祥物全身像素位图：每行 16 像素 × 2 bit（0 透明、1 主色、2 细节、3 强调），最左在最低位。
+// 苦力怕 16×20（0–19）/ 猪灵头颅 16×16（20–35）/ 末影龙 16×11（36–46），共 47 行。
+const PET : array<u32, 47> = array<u32, 47>(
+    // 苦力怕
+    0x00555500u, 0x00755D00u, 0x00696900u,
+    0x00696900u, 0x00569500u, 0x005AA500u,
+    0x005AA500u, 0x00596500u, 0x00555500u,
+    0x00155400u, 0x0057F500u, 0x0057F500u,
+    0x00555500u, 0x00555500u, 0x00555500u,
+    0x00555500u, 0x00541500u, 0x00541500u,
+    0x00541500u, 0x00541500u,
+    // 猪灵头颅（全身）
+    0x0A0000A0u, 0x0A5555A0u, 0x0A5555A0u,
+    0x00696900u, 0x005EB500u, 0x007FFD00u,
+    0x007FDD00u, 0x00555500u, 0x15555554u,
+    0x1AAAAAA4u, 0x15555554u, 0x15555554u,
+    0x15555554u, 0x01414140u, 0x01414140u,
+    0x01414140u,
+    // 末影龙
+    0x00082003u, 0x0015540Fu, 0xFC15543Fu,
+    0xFF1D74FFu, 0xFFD557FFu, 0x3FF55FFCu,
+    0x0FF55FF0u, 0x03FAAFC0u, 0x00015400u,
+    0x00005000u, 0x0000A000u
 );
 
 fn hash11(n : f32) -> f32 {
@@ -79,6 +97,7 @@ fn style() -> u32 {
 fn pet_color(t : u32, texel : u32) -> vec3<f32> {
     if (t == 1u) {
         if (texel == 2u) { return C_CREEPER_DARK; }
+        if (texel == 3u) { return C_CREEPER_L; }
         return C_CREEPER;
     } else if (t == 2u) {
         if (texel == 2u) { return C_PIGLIN_DARK; }
@@ -126,9 +145,13 @@ fn ground_top(t : u32) -> f32 {
     return top + h * 0.68;
 }
 
-// 岩浆池左沿：岛宽最右侧 24%（从地表贯穿到岛底，猪灵不进入）
-fn lava_edge() -> f32 {
-    return frame.body.x + frame.body.z * 0.76;
+// 岩浆池：横向内嵌于岛宽 70%–88%，从地表贯穿到岛底（两侧留下界岩，猪灵不进入）
+fn lava_l() -> f32 {
+    return frame.body.x + frame.body.z * 0.70;
+}
+
+fn lava_r() -> f32 {
+    return frame.body.x + frame.body.z * 0.88;
 }
 
 // 下界岩贴图（方块马赛克，暗色点斑收敛到 6%）
@@ -198,14 +221,15 @@ fn body_texture(p : vec2<f32>, ppp : f32, t : u32) -> vec3<f32> {
         // 下界：暗红天空 + 下界岩马赛克地面 + 最右侧贯穿到底的岩浆池
         if (local_y < g - 1.0) {
             col = mix(C_NETHER_SKY, vec3<f32>(0.160, 0.060, 0.050), n * 0.3);
-        } else if (p.x >= lava_edge()) {
-            // 岩浆块质感：橙底 + 成簇亮黄斑 + 少量暗斑
+        } else if (p.x >= lava_l() && p.x <= lava_r()) {
+            // 岩浆块质感：橙底 + 成簇亮黄斑 + 少量暗斑；池缘一圈深色岩边
             let n3 = hash11(cell.x * 7.7 + cell.y * 23.1);
             let n4 = hash11(floor(cell.x / 2.0) * 31.7 + floor(cell.y / 2.0) * 11.3);
             col = C_LAVA;
             if (n4 > 0.60 && n3 > 0.28) { col = C_LAVA_HOT; }
             if (n4 > 0.78 && n3 > 0.50) { col = C_LAVA_BRIGHT; }
             if (n3 < 0.08) { col = C_LAVA_DARK; }
+            if (p.x < lava_l() + 2.0 * ppp || p.x > lava_r() - 2.0 * ppp) { col = C_LAVA_DARK; }
         } else {
             col = netherrack_texel(n);
         }
@@ -291,9 +315,10 @@ fn material(i : MaterialIn) -> vec4<f32> {
     // 吉祥物像素大小：设置值 × 缩放，不超过岛高能容纳的大小
     let inset = max(frame.shape.x * 0.35, 3.0 * ppp);
     let room = max(frame.body.w - 2.0 * inset, 10.0);
-    let s = max(1.0, floor(min(clamp(param(1u), 1.0, 3.0) * ppp, room / 8.0)));
-    let pet_w = 8.0 * s;
-    let pet_h = 8.0 * s;
+    let s = max(1.0, floor(min(clamp(param(1u), 1.0, 3.0) * ppp, room / 20.0)));
+    let pet_w = 16.0 * s;
+    let pet_rows = select(select(11u, 16u, t == 2u), 20u, t == 1u);
+    let pet_h = f32(pet_rows) * s;
 
     let pad = max(frame.shape.x * 0.8, 4.0 * ppp) + pet_w * 0.5;
     let center_x = frame.body.x + frame.body.z * 0.5;
@@ -301,7 +326,7 @@ fn material(i : MaterialIn) -> vec4<f32> {
     var right = frame.body.x + frame.body.z - pad;
     if (t == 2u) {
         // 猪灵不涉足岩浆：散步右界收到岩浆池左沿
-        right = min(right, lava_edge() - pet_w * 0.5 - 2.0);
+        right = min(right, lava_l() - pet_w * 0.5 - 2.0);
     }
     if (right < left) {
         left = center_x;
@@ -319,20 +344,20 @@ fn material(i : MaterialIn) -> vec4<f32> {
     let pet = pet_state(left, right, foot_y, ppp, s, t == 3u, amp_s);
     let origin = vec2<f32>(floor(pet.x - pet_w * 0.5), floor(foot_y - pet_h - pet.bob * s));
     let q = (p - origin) / s;
-    if (q.x >= 0.0 && q.y >= 0.0 && q.x < 8.0 && q.y < 8.0) {
+    if (q.x >= 0.0 && q.y >= 0.0 && q.x < 16.0 && q.y < f32(pet_rows)) {
         var px = u32(q.x);
-        if (pet.face < 0.0) { px = 7u - px; }
+        if (pet.face < 0.0) { px = 15u - px; }
+        let off = select(select(36u, 20u, t == 2u), 0u, t == 1u);
         var rows = PET;
-        let row = rows[(t - 1u) * 8u + u32(q.y)];
+        let row = rows[off + u32(q.y)];
         let texel = (row >> (px * 2u)) & 3u;
         if (texel != 0u) { col = pet_color(t, texel); }
     }
 
     // 爱心（5×5），在头的上方轻轻上下浮动
     if (pet.heart > 0.5) {
-        let head_x = select(2.0, 5.0, pet.face > 0.0);
         let float_y = floor(sin(frame.env.x * 4.0) * 1.0 + 0.5);
-        let h0 = origin + vec2<f32>((head_x - 2.0) * s, (-6.0 + float_y) * s);
+        let h0 = origin + vec2<f32>(5.5 * s, (-6.0 + float_y) * s);
         let hq = (p - h0) / s;
         if (hq.x >= 0.0 && hq.y >= 0.0 && hq.x < 5.0 && hq.y < 5.0) {
             var heart_rows = array<u32, 5>(10u, 31u, 31u, 14u, 4u);
