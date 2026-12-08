@@ -344,6 +344,10 @@
 
 - `3837:101D`：迈从 2.4G 鼠标接收器，[迈从 V7 Pro 反馈](https://github.com/Renly1994/xiaotang-daozai/issues/267#issuecomment-7503088110)。按共用接收器命名，不判定鼠标型号；本次不增加电量或充电支持。
 
+## 1.5.11 新增接收器识别
+
+- `36A7:A860`：万灵花兽 G 原配 8K 2.4G 接收器，[公开接收器记录](https://github.com/maoleng/Wireless-Device-Battery-Monitor)。只补识别，不新增电量或充电支持；不包含有线 `36A7:A861`。
+
 ## 真机复测与反馈
 
 兼容包上线后，在岛仔中更新并启用，拔插一次接收器，再看「无线设备」页。重点复测狼途 M8 Max 的 `A8A5:2255`，以及 ATK A9 Ultra Max 2.0 所配接收器是否为 `373B:11FE`。
